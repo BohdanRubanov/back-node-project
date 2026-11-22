@@ -1,0 +1,24 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import { config } from "./config.js";
+import { createAuthModule } from "./modules/auth.js";
+import { createCategoryModule } from "./modules/category.js";
+import { createProductModule } from "./modules/product.js";
+import { createDb } from "./prisma/db.js";
+import { ROUTES } from "./shared/constants/routes.js";
+
+const db = createDb(config.databaseUrl);
+const app = express();
+
+app.use(cors({ origin: config.corsOrigin, credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+app.use(ROUTES.PRODUCTS, createProductModule(db));
+app.use(ROUTES.CATEGORIES, createCategoryModule(db));
+app.use(ROUTES.AUTH, createAuthModule(db, config));
+
+app.listen(config.port, () => {
+	console.log(`API listening on ${config.port}`);
+});

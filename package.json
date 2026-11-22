@@ -1,0 +1,49 @@
+{
+	"name": "products-api",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=22.18.0"
+	},
+	"scripts": {
+		"dev": "tsx watch src/app.ts",
+		"contract:emit": "prisma contract emit",
+		"db:init": "prisma db init",
+		"db:verify": "prisma db verify",
+		"typecheck": "tsc --noEmit",
+		"prebuild": "npm run contract:emit",
+		"build": "tsc",
+		"start": "node dist/app.js",
+		"format": "biome format --write .",
+		"lint": "biome lint .",
+		"check": "biome check .",
+		"check:fix": "biome check --write ."
+	},
+	"dependencies": {
+		"@prisma/orm-postgres": "8.0.0-rc.17",
+		"@types/cookie-parser": "^1.4.10",
+		"@types/cors": "^2.8.19",
+		"argon2": "^0.44.0",
+		"cookie-parser": "^1.4.7",
+		"cors": "^2.8.6",
+		"dotenv": "^17.4.2",
+		"express": "^5.1.0",
+		"jsonwebtoken": "^9.0.3"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.8",
+		"@types/express": "^5.0.0",
+		"@types/jsonwebtoken": "^9.0.10",
+		"@types/node": "^24.0.0",
+		"prisma": "8.0.0-rc.21",
+		"tsx": "^4.20.0",
+		"typescript": "6.0.3"
+	},
+	"overrides": {
+		"prisma": {
+			"@prisma/orm-toolchain": "8.0.0-rc.17",
+			"@prisma/cli-engine": "0.7.0"
+		}
+	}
+}
