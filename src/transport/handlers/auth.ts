@@ -5,7 +5,7 @@ import {
 	readRefreshToken,
 	setAuthCookies,
 } from "../cookies/auth-cookies.js";
-import type { AuthCredentialsRequest } from "../dto/auth/requests.js";
+import type { LoginRequest, RegisterRequest } from "../dto/auth/requests.js";
 import type { AuthUserResponse } from "../dto/auth/responses.js";
 import type {
 	ErrorResponse,
@@ -17,12 +17,12 @@ export interface AuthHandlers {
 	register: RequestHandler<
 		NoParams,
 		AuthUserResponse | ErrorResponse,
-		AuthCredentialsRequest
+		RegisterRequest
 	>;
 	login: RequestHandler<
 		NoParams,
 		{ user: AuthUserResponse } | ErrorResponse,
-		AuthCredentialsRequest
+		LoginRequest
 	>;
 	refresh: RequestHandler<NoParams, MessageResponse | ErrorResponse>;
 	me: RequestHandler<NoParams, AuthUserResponse | ErrorResponse>;
@@ -33,8 +33,7 @@ export function createAuthHandlers(service: AuthService): AuthHandlers {
 	return {
 		async register(req, res) {
 			try {
-				const { email, password } = req.body;
-				const user = await service.register({ email, password });
+				const user = await service.register(req.body);
 				res.status(201).json(user);
 			} catch (error) {
 				if (
@@ -50,8 +49,7 @@ export function createAuthHandlers(service: AuthService): AuthHandlers {
 		},
 		async login(req, res) {
 			try {
-				const { email, password } = req.body;
-				const result = await service.login({ email, password });
+				const result = await service.login(req.body);
 				setAuthCookies(res, result);
 				res.status(200).json({ user: result.user });
 			} catch (error) {

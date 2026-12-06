@@ -30,12 +30,7 @@ export function createCategoryHandlers(
 
 		async getCategoryById(req, res) {
 			try {
-				const id = Number(req.params.id);
-				if (!Number.isInteger(id) || id <= 0) {
-					res.status(400).json({ message: "Invalid category id" });
-					return;
-				}
-				const category = await categoryService.getCategoryById(id);
+				const category = await categoryService.getCategoryById(req.params.id);
 				if (!category) {
 					res.status(404).json({ message: "Category not found" });
 					return;
@@ -48,12 +43,7 @@ export function createCategoryHandlers(
 		},
 		async createCategory(req, res) {
 			try {
-				const { name } = req.body;
-				if (typeof name !== "string" || name.trim().length === 0) {
-					res.status(422).json({ message: "Invalid category data" });
-					return;
-				}
-				const category = await categoryService.createCategory({ name });
+				const category = await categoryService.createCategory(req.body);
 				res.status(201).json(category);
 			} catch (error) {
 				if (

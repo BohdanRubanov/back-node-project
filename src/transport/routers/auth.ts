@@ -1,12 +1,19 @@
 import { type RequestHandler, Router } from "express";
+import { loginSchema, registerSchema } from "../dto/auth/requests.js";
 import type { AuthHandlers } from "../handlers/auth.js";
+import { validate } from "../middlewares/validate.js";
+
 export function createAuthRouter(
 	handlers: AuthHandlers,
 	requireAuth: RequestHandler,
 ) {
 	const router = Router();
-	router.post("/register", handlers.register);
-	router.post("/login", handlers.login);
+	router.post(
+		"/register",
+		validate({ body: registerSchema }),
+		handlers.register,
+	);
+	router.post("/login", validate({ body: loginSchema }), handlers.login);
 	router.post("/refresh", handlers.refresh);
 	router.get("/me", requireAuth, handlers.me);
 	router.post("/logout", handlers.logout);
