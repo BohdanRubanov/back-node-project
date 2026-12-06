@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import type { AuthService } from "../../services/auth/auth.types.js";
+import { UnauthorizedError } from "../../shared/errors.js";
 import {
 	clearAuthCookies,
 	readRefreshToken,
@@ -7,109 +8,44 @@ import {
 } from "../cookies/auth-cookies.js";
 import type { LoginRequest, RegisterRequest } from "../dto/auth/requests.js";
 import type { AuthUserResponse } from "../dto/auth/responses.js";
-import type {
-	ErrorResponse,
-	MessageResponse,
-	NoParams,
-} from "../dto/common.js";
+import type { MessageResponse, NoParams } from "../dto/common.js";
 
 export interface AuthHandlers {
-	register: RequestHandler<
-		NoParams,
-		AuthUserResponse | ErrorResponse,
-		RegisterRequest
-	>;
-	login: RequestHandler<
-		NoParams,
-		{ user: AuthUserResponse } | ErrorResponse,
-		LoginRequest
-	>;
-	refresh: RequestHandler<NoParams, MessageResponse | ErrorResponse>;
-	me: RequestHandler<NoParams, AuthUserResponse | ErrorResponse>;
-	logout: RequestHandler<NoParams, MessageResponse | ErrorResponse>;
+	register: RequestHandler<NoParams, AuthUserResponse, RegisterRequest>;
+	login: RequestHandler<NoParams, { user: AuthUserResponse }, LoginRequest>;
+	refresh: RequestHandler<NoParams, MessageResponse>;
+	me: RequestHandler<NoParams, AuthUserResponse>;
+	logout: RequestHandler<NoParams, MessageResponse>;
 }
 
 export function createAuthHandlers(service: AuthService): AuthHandlers {
 	return {
 		async register(req, res) {
-			try {
-				const user = await service.register(req.body);
-				res.status(201).json(user);
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "EMAIL_ALREADY_EXISTS"
-				) {
-					res.status(409).json({ message: "Email already exists" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const user = await service.register(req.body);
+			res.status(201).json(user);
 		},
 		async login(req, res) {
-			try {
-				const result = await service.login(req.body);
-				setAuthCookies(res, result);
-				res.status(200).json({ user: result.user });
-			} catch (error) {
-				if (error instanceof Error && error.message === "INVALID_CREDENTIALS") {
-					res.status(401).json({ message: "Invalid credentials" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const result = await service.login(req.body);
+			setAuthCookies(res, result);
+			res.status(200).json({ user: result.user });
 		},
 		async refresh(req, res) {
 			const token = readRefreshToken(req);
-			if (!token) {
-				res.status(401).json({ message: "Unauthorized" });
-				return;
-			}
-			try {
-				const tokens = await service.refresh(token);
-				setAuthCookies(res, tokens);
-				res.status(200).json({ message: "Tokens updated" });
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "INVALID_REFRESH_TOKEN"
-				) {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			if (!token) throw new UnauthorizedError();
+			const tokens = await service.refresh(token);
+			setAuthCookies(res, tokens);
+			res.status(200).json({ message: "Tokens updated" });
 		},
 		async me(_req, res) {
-			try {
-				const userId = res.locals.userId;
-				if (userId === undefined) {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
-				const user = await service.me(userId);
-				res.status(200).json(user);
-			} catch (error) {
-				if (error instanceof Error && error.message === "UNAUTHORIZED") {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const userId = res.locals.userId;
+			if (userId === undefined) throw new UnauthorizedError();
+			const user = await service.me(userId);
+			res.status(200).json(user);
 		},
 		async logout(req, res) {
-			try {
-				await service.logout(readRefreshToken(req));
-				clearAuthCookies(res);
-				res.status(200).json({ message: "successfully logged out" });
-			} catch (error) {
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			await service.logout(readRefreshToken(req));
+			clearAuthCookies(res);
+			res.status(200).json({ message: "successfully logged out" });
 		},
 	};
 }

@@ -13,6 +13,6 @@ export interface CreateProductInput {
 
 export interface ProductService {
 	getProducts(filter?: ProductFilter): Promise<ProductWithCategory[]>;
-	getProductById(id: number): Promise<ProductWithCategory | null>;
+	getProductById(id: number): Promise<ProductWithCategory>;
 	createProduct(input: CreateProductInput): Promise<Product>;
 }

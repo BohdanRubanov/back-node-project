@@ -1,15 +1,11 @@
 import { z } from "zod";
+import type { ValidationIssue } from "../../shared/errors.js";
 
 export interface ErrorResponse {
 	message: string;
 }
 
 export interface MessageResponse {
-	message: string;
-}
-
-export interface ValidationIssue {
-	path: string;
 	message: string;
 }
 

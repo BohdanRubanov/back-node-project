@@ -6,6 +6,6 @@ export interface CreateCategoryInput {
 
 export interface CategoryService {
 	getCategories(): Promise<Category[]>;
-	getCategoryById(id: number): Promise<Category | null>;
+	getCategoryById(id: number): Promise<Category>;
 	createCategory(input: CreateCategoryInput): Promise<Category>;
 }

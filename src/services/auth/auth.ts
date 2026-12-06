@@ -1,3 +1,4 @@
+import { UnauthorizedError } from "../../shared/errors.js";
 import type { AuthService, AuthServiceDeps } from "./auth.types.js";
 
 export function createAuthService({
@@ -25,7 +26,7 @@ export function createAuthService({
 				!user ||
 				!(await passwords.verify(user.passwordHash, input.password))
 			) {
-				throw new Error("INVALID_CREDENTIALS");
+				throw new UnauthorizedError("Invalid credentials");
 			}
 
 			const refreshToken = tokens.signRefresh(user.id);
@@ -47,16 +48,16 @@ export function createAuthService({
 			const refreshHash = tokens.hash(refreshToken);
 			const session = await sessions.getByHash(refreshHash);
 			if (!session || session.userId !== userId) {
-				throw new Error("INVALID_REFRESH_TOKEN");
+				throw new UnauthorizedError();
 			}
 
 			const isExpired =
 				Temporal.Instant.compare(session.expiresAt, Temporal.Now.instant()) <=
 				0;
-			if (isExpired) throw new Error("INVALID_REFRESH_TOKEN");
+			if (isExpired) throw new UnauthorizedError();
 
 			const user = await users.getById(userId);
-			if (!user) throw new Error("INVALID_REFRESH_TOKEN");
+			if (!user) throw new UnauthorizedError();
 
 			const newRefreshToken = tokens.signRefresh(user.id);
 			const rotated = await sessions.rotate({
@@ -64,7 +65,7 @@ export function createAuthService({
 				newHash: tokens.hash(newRefreshToken),
 				expiresAt: refreshExpiresAt(),
 			});
-			if (!rotated) throw new Error("INVALID_REFRESH_TOKEN");
+			if (!rotated) throw new UnauthorizedError();
 
 			return {
 				accessToken: tokens.signAccess(user.id),
@@ -73,7 +74,7 @@ export function createAuthService({
 		},
 		async me(userId) {
 			const user = await users.getById(userId);
-			if (!user) throw new Error("UNAUTHORIZED");
+			if (!user) throw new UnauthorizedError();
 			return { id: user.id, email: user.email };
 		},
 		async logout(token) {

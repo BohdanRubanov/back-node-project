@@ -1,5 +1,6 @@
 import type { CategoryRepository } from "../domain/category/repository.js";
 import type { Database } from "../prisma/db.js";
+import { ConflictError } from "../shared/errors.js";
 
 export function createCategoryRepository(
 	database: Database,
@@ -24,7 +25,7 @@ export function createCategoryRepository(
 					"sqlState" in error &&
 					error.sqlState === "23505"
 				) {
-					throw new Error("CATEGORY_ALREADY_EXISTS");
+					throw new ConflictError("Category");
 				}
 				throw error;
 			}

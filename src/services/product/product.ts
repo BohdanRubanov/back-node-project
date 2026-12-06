@@ -1,4 +1,5 @@
 import type { ProductRepository } from "../../domain/product/repository.js";
+import { InvalidDataError, NotFoundError } from "../../shared/errors.js";
 import type { ProductService } from "./product.types.js";
 
 export function createProductService(
@@ -9,8 +10,10 @@ export function createProductService(
 			return repository.getAll(filter);
 		},
 
-		getProductById(id) {
-			return repository.getById(id);
+		async getProductById(id) {
+			const product = await repository.getById(id);
+			if (!product) throw new NotFoundError("Product");
+			return product;
 		},
 
 		async createProduct(input) {
@@ -22,7 +25,7 @@ export function createProductService(
 				!Number.isInteger(input.categoryId) ||
 				input.categoryId <= 0
 			) {
-				throw new Error("INVALID_PRODUCT_DATA");
+				throw new InvalidDataError("Product");
 			}
 			return repository.create({
 				name,

@@ -1,9 +1,6 @@
 import type { RequestHandler } from "express";
 import type { ZodError, ZodType } from "zod";
-import type {
-	ValidationErrorResponse,
-	ValidationIssue,
-} from "../dto/common.js";
+import { ValidationError, type ValidationIssue } from "../../shared/errors.js";
 
 export interface RequestSchemas {
 	params?: ZodType;
@@ -18,18 +15,16 @@ function toIssues(error: ZodError): ValidationIssue[] {
 	}));
 }
 
-export function validate(
-	schemas: RequestSchemas,
-): RequestHandler<unknown, ValidationErrorResponse> {
-	return (req, res, next) => {
+export function validate(schemas: RequestSchemas): RequestHandler<unknown> {
+	return (req, _res, next) => {
 		if (schemas.params) {
 			const result = schemas.params.safeParse(req.params);
 			if (!result.success) {
-				res.status(400).json({
-					message: "Invalid route parameters",
-					errors: toIssues(result.error),
-				});
-				return;
+				throw new ValidationError(
+					"Invalid route parameters",
+					400,
+					toIssues(result.error),
+				);
 			}
 			req.params = result.data;
 		}
@@ -37,11 +32,11 @@ export function validate(
 		if (schemas.query) {
 			const result = schemas.query.safeParse(req.query);
 			if (!result.success) {
-				res.status(400).json({
-					message: "Invalid query parameters",
-					errors: toIssues(result.error),
-				});
-				return;
+				throw new ValidationError(
+					"Invalid query parameters",
+					400,
+					toIssues(result.error),
+				);
 			}
 			Object.defineProperty(req, "query", {
 				value: result.data,
@@ -54,11 +49,11 @@ export function validate(
 		if (schemas.body) {
 			const result = schemas.body.safeParse(req.body);
 			if (!result.success) {
-				res.status(422).json({
-					message: "Invalid request body",
-					errors: toIssues(result.error),
-				});
-				return;
+				throw new ValidationError(
+					"Invalid request body",
+					422,
+					toIssues(result.error),
+				);
 			}
 			req.body = result.data;
 		}
