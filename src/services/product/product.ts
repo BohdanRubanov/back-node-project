@@ -6,8 +6,22 @@ export function createProductService(
 	repository: ProductRepository,
 ): ProductService {
 	return {
-		getProducts(filter) {
-			return repository.getAll(filter);
+		async getProducts({ page = 1, take = 10, categoryId } = {}) {
+			const offset = (page - 1) * take;
+			const { data, total } = await repository.getAll({
+				offset,
+				take,
+				categoryId,
+			});
+			return {
+				data,
+				pagination: {
+					page,
+					take,
+					total,
+					totalPages: Math.ceil(total / take),
+				},
+			};
 		},
 
 		async getProductById(id) {

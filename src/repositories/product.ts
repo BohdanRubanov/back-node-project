@@ -5,12 +5,20 @@ import { ConflictError, NotFoundError } from "../shared/errors.js";
 
 export function createProductRepository(database: Database): ProductRepository {
 	return {
-		async getAll({ take, categoryId } = {}) {
+		async getAll({ offset = 0, take = 10, categoryId } = {}) {
 			const products = database.orm.public.Product;
 			const filtered =
 				categoryId === undefined ? products : products.where({ categoryId });
-			const query = filtered.include("category").orderBy((p) => p.id.asc());
-			return take === undefined ? query.all() : query.limit(take).all();
+			const data = await filtered
+				.include("category")
+				.orderBy((p) => p.id.asc())
+				.offset(offset)
+				.limit(take)
+				.all();
+			const { total } = await filtered.aggregate((a) => ({
+				total: a.count(),
+			}));
+			return { data, total };
 		},
 
 		async getById(id) {

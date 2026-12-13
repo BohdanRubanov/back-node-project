@@ -7,13 +7,14 @@ import type {
 } from "../dto/product/requests.js";
 import type {
 	ProductResponse,
+	ProductsPageResponse,
 	ProductWithCategoryResponse,
 } from "../dto/product/responses.js";
 
 export interface ProductHandlers {
 	getProducts: RequestHandler<
 		NoParams,
-		ProductWithCategoryResponse[],
+		ProductsPageResponse,
 		unknown,
 		ProductsQuery
 	>;
@@ -30,8 +31,8 @@ export function createProductHandlers(
 ): ProductHandlers {
 	return {
 		async getProducts(req, res) {
-			const products = await productService.getProducts(req.query);
-			res.status(200).json(products);
+			const result = await productService.getProducts(req.query);
+			res.status(200).json(result);
 		},
 		async getProductById(req, res) {
 			const product = await productService.getProductById(req.params.id);
